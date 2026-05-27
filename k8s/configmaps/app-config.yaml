@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: microservices
+  labels:
+    app: microservices
+data:
+  # Service URLs (internal cluster DNS)
+  AUTH_SERVICE_URL:          "http://auth-service:3001"
+  USER_SERVICE_URL:          "http://user-service:3002"
+  PRODUCT_SERVICE_URL:       "http://product-service:3003"
+  ORDER_SERVICE_URL:         "http://order-service:3004"
+  PAYMENT_SERVICE_URL:       "http://payment-service:3005"
+  INVENTORY_SERVICE_URL:     "http://inventory-service:3006"
+  NOTIFICATION_SERVICE_URL:  "http://notification-service:3007"
+  CART_SERVICE_URL:          "http://cart-service:3008"
+  SEARCH_SERVICE_URL:        "http://search-service:3009"
+
+  # Infrastructure
+  RABBITMQ_URL:   "amqp://rabbitmq:5672"
+  REDIS_URL:      "redis://redis:6379"
+
+  # MongoDB per-service databases
+  AUTH_MONGO_URI:         "mongodb://mongodb:27017/auth_db"
+  USER_MONGO_URI:         "mongodb://mongodb:27017/users_db"
+  PRODUCT_MONGO_URI:      "mongodb://mongodb:27017/products_db"
+  ORDER_MONGO_URI:        "mongodb://mongodb:27017/orders_db"
+  PAYMENT_MONGO_URI:      "mongodb://mongodb:27017/payments_db"
+  INVENTORY_MONGO_URI:    "mongodb://mongodb:27017/inventory_db"
+  NOTIFICATION_MONGO_URI: "mongodb://mongodb:27017/notifications_db"
+  SEARCH_MONGO_URI:       "mongodb://mongodb:27017/search_db"
+
+  # App settings
+  NODE_ENV:             "production"
+  LOG_LEVEL:            "info"
+  RATE_LIMIT_MAX:       "100"
+  CART_TTL_SECONDS:     "86400"
+  SEARCH_CACHE_TTL:     "300"
+  LOW_STOCK_THRESHOLD:  "10"
+  ALLOWED_ORIGINS:      "https://shop.example.com"
+  FROM_EMAIL:           "noreply@shop.example.com"
+  SMTP_HOST:            "mailhog"
+  SMTP_PORT:            "1025"

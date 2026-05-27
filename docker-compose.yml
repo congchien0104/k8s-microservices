@@ -1,0 +1,257 @@
+version: "3.9"
+
+# ─── Local Development Override ────────────────────────────────────────────────
+# Usage:  docker compose up -d
+#         docker compose up -d api-gateway auth-service   # specific services
+#         docker compose logs -f order-service
+#         docker compose down -v  # remove volumes too
+
+x-common-env: &common-env
+  NODE_ENV: development
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+  REDIS_URL: redis://redis:6379
+
+x-service-base: &service-base
+  build:
+    context: .
+  restart: unless-stopped
+  depends_on:
+    mongodb:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  networks:
+    - microservices-net
+
+services:
+  # ── Infrastructure ─────────────────────────────────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: adminpassword
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"    # Management UI: http://localhost:15672
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+
+  # Local SMTP for email testing
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"     # Web UI: http://localhost:8025
+    networks:
+      - microservices-net
+
+  # ── Application Services ───────────────────────────────────────────────────
+  api-gateway:
+    <<: *service-base
+    build:
+      context: ./services/api-gateway
+    container_name: api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      <<: *common-env
+      PORT: 3000
+      JWT_SECRET: dev-jwt-secret-change-in-production
+      AUTH_SERVICE_URL: http://auth-service:3001
+      USER_SERVICE_URL: http://user-service:3002
+      PRODUCT_SERVICE_URL: http://product-service:3003
+      ORDER_SERVICE_URL: http://order-service:3004
+      PAYMENT_SERVICE_URL: http://payment-service:3005
+      INVENTORY_SERVICE_URL: http://inventory-service:3006
+      NOTIFICATION_SERVICE_URL: http://notification-service:3007
+      CART_SERVICE_URL: http://cart-service:3008
+      SEARCH_SERVICE_URL: http://search-service:3009
+      RATE_LIMIT_MAX: 500
+      ALLOWED_ORIGINS: "*"
+    depends_on:
+      - auth-service
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+      - inventory-service
+      - notification-service
+      - cart-service
+      - search-service
+
+  auth-service:
+    <<: *service-base
+    build:
+      context: ./services/auth-service
+    container_name: auth-service
+    ports:
+      - "3001:3001"
+    environment:
+      <<: *common-env
+      PORT: 3001
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/auth_db?authSource=admin
+      JWT_SECRET: dev-jwt-secret-change-in-production
+      JWT_REFRESH_SECRET: dev-refresh-secret-change-in-production
+
+  user-service:
+    <<: *service-base
+    build:
+      context: ./services/user-service
+    container_name: user-service
+    ports:
+      - "3002:3002"
+    environment:
+      <<: *common-env
+      PORT: 3002
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/users_db?authSource=admin
+
+  product-service:
+    <<: *service-base
+    build:
+      context: ./services/product-service
+    container_name: product-service
+    ports:
+      - "3003:3003"
+    environment:
+      <<: *common-env
+      PORT: 3003
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/products_db?authSource=admin
+
+  order-service:
+    <<: *service-base
+    build:
+      context: ./services/order-service
+    container_name: order-service
+    ports:
+      - "3004:3004"
+    environment:
+      <<: *common-env
+      PORT: 3004
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/orders_db?authSource=admin
+      INVENTORY_SERVICE_URL: http://inventory-service:3006
+      PAYMENT_SERVICE_URL: http://payment-service:3005
+
+  payment-service:
+    <<: *service-base
+    build:
+      context: ./services/payment-service
+    container_name: payment-service
+    ports:
+      - "3005:3005"
+    environment:
+      <<: *common-env
+      PORT: 3005
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/payments_db?authSource=admin
+
+  inventory-service:
+    <<: *service-base
+    build:
+      context: ./services/inventory-service
+    container_name: inventory-service
+    ports:
+      - "3006:3006"
+    environment:
+      <<: *common-env
+      PORT: 3006
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/inventory_db?authSource=admin
+
+  notification-service:
+    <<: *service-base
+    build:
+      context: ./services/notification-service
+    container_name: notification-service
+    ports:
+      - "3007:3007"
+    environment:
+      <<: *common-env
+      PORT: 3007
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/notifications_db?authSource=admin
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      FROM_EMAIL: noreply@shop.local
+
+  cart-service:
+    <<: *service-base
+    build:
+      context: ./services/cart-service
+    container_name: cart-service
+    ports:
+      - "3008:3008"
+    environment:
+      <<: *common-env
+      PORT: 3008
+      PRODUCT_SERVICE_URL: http://product-service:3003
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  search-service:
+    <<: *service-base
+    build:
+      context: ./services/search-service
+    container_name: search-service
+    ports:
+      - "3009:3009"
+    environment:
+      <<: *common-env
+      PORT: 3009
+      MONGO_URI: mongodb://admin:adminpassword@mongodb:27017/search_db?authSource=admin
+
+volumes:
+  mongodb_data:
+  redis_data:
+  rabbitmq_data:
+
+networks:
+  microservices-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16
