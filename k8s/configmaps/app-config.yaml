@@ -38,7 +38,7 @@ data:
   CART_TTL_SECONDS:     "86400"
   SEARCH_CACHE_TTL:     "300"
   LOW_STOCK_THRESHOLD:  "10"
-  ALLOWED_ORIGINS:      "https://shop.example.com"
+  ALLOWED_ORIGINS:      "*"
   FROM_EMAIL:           "noreply@shop.example.com"
   SMTP_HOST:            "mailhog"
   SMTP_PORT:            "1025"
