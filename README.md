@@ -46,7 +46,8 @@ A production-ready microservices architecture built with **Node.js + Express**, 
 
 ```
 k8s-microservices/
-├── services/                      # 10 Microservices
+├── services/                      # 11 services including the storefront
+│   ├── frontend/                  # Port 8080 — Simple dashboard to connect the stack
 │   ├── api-gateway/               # Port 3000 — Entry point, JWT auth, rate limiting
 │   ├── auth-service/              # Port 3001 — Login, register, JWT tokens
 │   ├── user-service/              # Port 3002 — User profiles (MongoDB)
@@ -95,6 +96,7 @@ make dev-down
 
 | Service       | URL                           |
 |---------------|-------------------------------|
+| Frontend      | http://localhost:8080         |
 | API Gateway   | http://localhost:3000         |
 | RabbitMQ UI   | http://localhost:15672        |
 | MailHog (SMTP)| http://localhost:8025         |

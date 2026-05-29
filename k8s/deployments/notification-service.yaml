@@ -23,9 +23,11 @@ spec:
         tier: backend
     spec:
       terminationGracePeriodSeconds: 30
+      imagePullSecrets:
+        - name: ghcr-pull-secret
       containers:
         - name: notification-service
-          image: myregistry/notification-service:latest
+          image: ghcr.io/YOUR_GITHUB_USERNAME/notification-service:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 3007

@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod +x /home/chienneymar/k8s-microservices/scripts/setup-oci.sh /home/chienneymar/k8s-microservices/scripts/deploy-oci.sh)"
+    ]
+  }
+}

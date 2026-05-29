@@ -11,7 +11,7 @@ spec:
   resources:
     requests:
       storage: 5Gi
-  storageClassName: standard
+  storageClassName: oci-bv
 ---
 apiVersion: apps/v1
 kind: Deployment

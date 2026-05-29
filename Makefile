@@ -10,12 +10,13 @@
 ##   make dev           Start local docker-compose stack
 ##   make dev-down      Stop local docker-compose stack
 
-REGISTRY     ?= myregistry
+REGISTRY     ?= ghcr.io/YOUR_GITHUB_USERNAME
 TAG          ?= latest
 NAMESPACE    ?= microservices
 KUBECTL      := kubectl -n $(NAMESPACE)
+PLATFORM     ?= linux/arm64
 
-SERVICES := api-gateway auth-service user-service product-service order-service \
+SERVICES := api-gateway frontend auth-service user-service product-service order-service \
             payment-service inventory-service cart-service notification-service search-service
 
 ##──────────────────────────────────────────────────────────────────────────────
@@ -25,26 +26,30 @@ help: ## Show available targets
 	  awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-25s\033[0m %s\n", $$1, $$2}'
 
 ##── Docker ────────────────────────────────────────────────────────────────────
+.PHONY: setup-buildx
+setup-buildx: ## Create and use a multi-arch buildx builder
+	docker buildx create --name multiarch --use 2>/dev/null || docker buildx use multiarch
+	docker buildx inspect --bootstrap
+
 .PHONY: build
-build: ## Build all Docker images
+build: ## Build all Docker images (multi-arch, push to registry)
 	@for svc in $(SERVICES); do \
 	  echo "▶ Building $$svc..."; \
-	  docker build -t $(REGISTRY)/$$svc:$(TAG) ./services/$$svc; \
+	  docker buildx build --platform $(PLATFORM) --push \
+	    -t $(REGISTRY)/$$svc:$(TAG) ./services/$$svc; \
 	done
 
 .PHONY: build-service
 build-service: ## Build single service: make build-service SERVICE=auth-service
-	docker build -t $(REGISTRY)/$(SERVICE):$(TAG) ./services/$(SERVICE)
+	docker buildx build --platform $(PLATFORM) --push \
+	  -t $(REGISTRY)/$(SERVICE):$(TAG) ./services/$(SERVICE)
 
 .PHONY: push
-push: ## Push all images to registry
-	@for svc in $(SERVICES); do \
-	  echo "▶ Pushing $$svc..."; \
-	  docker push $(REGISTRY)/$$svc:$(TAG); \
-	done
+push: ## Push all images (already pushed by buildx; use build target instead)
+	@echo "Images are pushed during build with buildx. Run: make build"
 
 .PHONY: build-push
-build-push: build push ## Build and push all images
+build-push: setup-buildx build ## Build and push all images (ARM64 for OCI free tier)
 
 ##── Local Development ─────────────────────────────────────────────────────────
 .PHONY: dev
@@ -52,6 +57,7 @@ dev: ## Start full local stack (docker-compose)
 	docker compose up -d
 	@echo ""
 	@echo "✅ Stack started!"
+	@echo "  Frontend:      http://localhost:8080"
 	@echo "  API Gateway:   http://localhost:3000"
 	@echo "  RabbitMQ UI:   http://localhost:15672  (guest/guest)"
 	@echo "  MailHog UI:    http://localhost:8025"
@@ -104,6 +110,14 @@ hpa: ## Apply HorizontalPodAutoscalers
 .PHONY: netpol
 netpol: ## Apply NetworkPolicies
 	kubectl apply -f k8s/networkpolicies/
+
+.PHONY: create-pull-secret
+create-pull-secret: ## Create ghcr.io imagePullSecret (run once): make create-pull-secret GHCR_USER=myuser GHCR_TOKEN=ghp_xxx
+	kubectl create secret docker-registry ghcr-pull-secret \
+	  --docker-server=ghcr.io \
+	  --docker-username=$(GHCR_USER) \
+	  --docker-password=$(GHCR_TOKEN) \
+	  -n $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
 
 .PHONY: deploy
 deploy: ns configmaps secrets infra services ingress hpa netpol ## Full deploy to Kubernetes

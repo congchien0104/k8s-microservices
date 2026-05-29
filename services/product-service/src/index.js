@@ -37,6 +37,31 @@ const productSchema = new mongoose.Schema({
 productSchema.index({ name: 'text', description: 'text', tags: 'text' });
 const Product = mongoose.model('Product', productSchema);
 
+const SAMPLE_PRODUCTS = [
+  { sku: 'ELE-001', name: 'Aurora Headphones', description: 'Noise-cancelling Bluetooth headphones for work and travel.', category: 'Electronics', subCategory: 'Audio', price: 129.99, comparePrice: 159.99, tags: ['audio', 'bluetooth', 'wireless'], images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'ELE-002', name: 'Nova Smartwatch', description: 'Fitness tracking, heart rate, and notifications on your wrist.', category: 'Electronics', subCategory: 'Wearables', price: 89.5, comparePrice: 119.0, tags: ['wearables', 'fitness', 'smartwatch'], images: ['https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'HOME-001', name: 'Luna Lamp', description: 'Soft ambient lighting with a modern matte finish.', category: 'Home', subCategory: 'Lighting', price: 45.0, comparePrice: 59.99, tags: ['home', 'lighting', 'decor'], images: ['https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'HOME-002', name: 'Terra Coffee Set', description: 'Minimal ceramic mug set for morning rituals.', category: 'Home', subCategory: 'Kitchen', price: 32.0, comparePrice: 39.99, tags: ['kitchen', 'ceramic', 'coffee'], images: ['https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'FASH-001', name: 'Metro Backpack', description: 'Lightweight travel backpack with laptop sleeve.', category: 'Fashion', subCategory: 'Accessories', price: 64.99, comparePrice: 79.99, tags: ['travel', 'backpack', 'laptop'], images: ['https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'FASH-002', name: 'Summit Sneakers', description: 'Comfort-focused sneakers built for all-day wear.', category: 'Fashion', subCategory: 'Footwear', price: 74.0, comparePrice: 99.0, tags: ['sneakers', 'running', 'comfort'], images: ['https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'SPORT-001', name: 'Peak Yoga Mat', description: 'Non-slip mat for home workouts and stretching.', category: 'Sports', subCategory: 'Fitness', price: 29.99, comparePrice: 39.99, tags: ['yoga', 'fitness', 'mat'], images: ['https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'SPORT-002', name: 'Trail Bottle', description: 'Insulated bottle to keep drinks fresh on the go.', category: 'Sports', subCategory: 'Outdoors', price: 18.5, comparePrice: 24.0, tags: ['bottle', 'hydration', 'outdoor'], images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'GAD-001', name: 'Orbit Power Bank', description: 'Fast-charging power bank with compact design.', category: 'Gadgets', subCategory: 'Power', price: 39.99, comparePrice: 49.99, tags: ['powerbank', 'charging', 'portable'], images: ['https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=400&q=80'] },
+  { sku: 'GAD-002', name: 'Pixel Camera Grip', description: 'Ergonomic grip for mobile photography and vlogging.', category: 'Gadgets', subCategory: 'Photography', price: 27.5, comparePrice: 34.0, tags: ['camera', 'photo', 'accessory'], images: ['https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=80'] },
+];
+
+async function seedProducts() {
+  try {
+    const count = await Product.countDocuments({ isActive: true });
+    if (count > 0) return;
+
+    await Product.insertMany(SAMPLE_PRODUCTS.map((product) => ({ ...product, isActive: true })));
+    logger.info('Seeded sample products', { count: SAMPLE_PRODUCTS.length });
+  } catch (err) {
+    logger.error('Product seeding failed', { error: err.message });
+  }
+}
+
 // ─── RabbitMQ ─────────────────────────────────────────────────────────────────
 let channel;
 async function connectRabbitMQ() {
@@ -63,7 +88,17 @@ const validate = (req, res, next) => {
 
 app.use(express.json());
 app.use(morgan('combined'));
-mongoose.connect(MONGO_URI).then(() => logger.info('MongoDB connected'));
+
+mongoose.connect(MONGO_URI)
+  .then(async () => {
+    logger.info('MongoDB connected');
+    await seedProducts();
+  })
+  .catch((err) => {
+    logger.error('MongoDB connection error', { error: err.message });
+    process.exit(1);
+  });
+
 connectRabbitMQ();
 
 // ─── Health ───────────────────────────────────────────────────────────────────

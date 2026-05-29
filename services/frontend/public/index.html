@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Microservices Storefront</title>
+    <style>
+      :root { color-scheme: dark; font-family: Arial, Helvetica, sans-serif; }
+      body { margin: 0; background: linear-gradient(135deg, #07111f, #10253c 45%, #0d1117); color: #eff6ff; }
+      a { color: #8ec5ff; }
+      .shell { max-width: 1200px; margin: 0 auto; padding: 24px; }
+      header { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom: 24px; }
+      .pill { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background: rgba(148,163,184,0.12); border: 1px solid rgba(148,163,184,0.25); color:#dbeafe; font-size: 0.95rem; }
+      .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:18px; }
+      .card { background: rgba(15,23,42,0.88); border: 1px solid rgba(148,163,184,0.18); border-radius: 18px; padding: 18px; box-shadow: 0 14px 30px rgba(15,23,42,0.35); }
+      .card p { color: #cbd5e1; line-height: 1.45; }
+      .stat { font-size: 2rem; font-weight: 700; color: #fff; }
+      .muted { color: #94a3b8; font-size: 0.95rem; }
+      ul { margin: 0; padding-left: 18px; color: #e2e8f0; }
+      .tag { display:inline-block; padding:4px 8px; border-radius:999px; background: rgba(56,189,248,0.12); color:#bae6fd; font-size:0.85rem; }
+      #products { display:grid; gap:12px; }
+      .product { padding:12px; border:1px solid rgba(148,163,184,0.18); border-radius:14px; background: rgba(15,23,42,0.75); }
+      .product strong { display:block; font-size:1.05rem; margin-bottom:4px; }
+      button { border:none; border-radius:10px; padding:10px 14px; background: linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; font-weight:700; cursor:pointer; }
+      .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div>
+          <div class="pill">🛍️ Microservices Storefront</div>
+          <h1 style="margin: 8px 0 6px; font-size: 2rem;">Connect the whole stack from one dashboard</h1>
+          <p class="muted">This frontend talks to the API gateway, which then routes requests to the auth, product, cart, search, order, and inventory services.</p>
+        </div>
+        <button id="refreshBtn" type="button">Refresh dashboard</button>
+      </header>
+
+      <section class="grid" style="margin-bottom: 18px;">
+        <article class="card">
+          <div class="muted">Gateway status</div>
+          <div id="gatewayStatus" class="stat">Checking…</div>
+          <p id="gatewayTime">Waiting for the API gateway health response.</p>
+        </article>
+        <article class="card">
+          <div class="muted">Available layers</div>
+          <ul>
+            <li>API Gateway</li>
+            <li>Product / Search</li>
+            <li>Orders / Cart / Inventory</li>
+            <li>Auth / User / Notification</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="muted">Quick links</div>
+          <p><a href="http://localhost:3000/health" target="_blank" rel="noreferrer">Gateway health</a></p>
+          <p><a href="http://localhost:15672" target="_blank" rel="noreferrer">RabbitMQ UI</a></p>
+          <p><a href="http://localhost:8025" target="_blank" rel="noreferrer">MailHog</a></p>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <div class="row">
+            <h2 style="margin: 0 0 4px; font-size: 1.1rem;">Catalog</h2>
+            <span class="tag">via /api/products</span>
+          </div>
+          <input id="searchInput" type="search" placeholder="Search products or tags" style="width:100%; box-sizing:border-box; padding:10px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff; margin-bottom:10px;" />
+          <div id="categoryFilters" class="row" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
+          <div id="products" class="muted">Loading sample products…</div>
+        </article>
+
+        <article class="card">
+          <h2 style="margin-top: 0; font-size: 1.1rem;">Customer hub</h2>
+          <p class="muted">Sign in with any email/password combination that passes validation, then add products to your cart.</p>
+          <div style="display:grid; gap:10px; margin-bottom:12px;">
+            <input id="emailInput" type="email" placeholder="Email" style="padding:10px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff;" />
+            <input id="passwordInput" type="password" placeholder="Password (8+ chars)" style="padding:10px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff;" />
+            <div class="row">
+              <button id="loginBtn" type="button">Login</button>
+              <button id="registerBtn" type="button" style="background: linear-gradient(135deg,#22c55e,#16a34a);">Register</button>
+            </div>
+          </div>
+          <div id="authStatus" class="muted">Not signed in yet.</div>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <div class="row">
+            <h2 style="margin-top: 0; font-size: 1.1rem;">Your cart</h2>
+            <span id="cartBadge" class="tag">0 items</span>
+          </div>
+          <div id="cartItems" class="muted">Add products from the catalog to build a demo cart.</div>
+          <div id="cartSummary" class="muted" style="margin-top:8px;">Subtotal: $0.00 · Shipping: $0.00</div>
+          <div class="row" style="margin-top: 10px;">
+            <button id="checkoutBtn" type="button">Place demo order</button>
+            <button id="clearCartBtn" type="button" style="background: linear-gradient(135deg,#f59e0b,#ea580c);">Clear cart</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 style="margin-top: 0; font-size: 1.1rem;">How it works</h2>
+          <p>The frontend only calls the gateway on port 3000. The gateway proxies requests to each service, so the UI stays simple and secure.</p>
+          <ol>
+            <li>Login or register to get a JWT token.</li>
+            <li>Add catalog products to your cart.</li>
+            <li>Place a demo order through the gateway.</li>
+          </ol>
+          <p id="orderStatus" class="muted">Orders will appear here after checkout.</p>
+        </article>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

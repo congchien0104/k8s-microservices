@@ -7,7 +7,7 @@ metadata:
     app: order-service
     tier: backend
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: order-service
@@ -23,9 +23,11 @@ spec:
         tier: backend
     spec:
       terminationGracePeriodSeconds: 30
+      imagePullSecrets:
+        - name: ghcr-pull-secret
       containers:
         - name: order-service
-          image: myregistry/order-service:latest
+          image: ghcr.io/YOUR_GITHUB_USERNAME/order-service:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 3004

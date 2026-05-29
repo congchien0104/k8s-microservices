@@ -7,7 +7,7 @@ metadata:
     app: inventory-service
     tier: backend
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: inventory-service
@@ -23,9 +23,11 @@ spec:
         tier: backend
     spec:
       terminationGracePeriodSeconds: 30
+      imagePullSecrets:
+        - name: ghcr-pull-secret
       containers:
         - name: inventory-service
-          image: myregistry/inventory-service:latest
+          image: ghcr.io/YOUR_GITHUB_USERNAME/inventory-service:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 3006
